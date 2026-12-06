@@ -5901,6 +5901,72 @@ private slots:
         }
     }
 
+    void vimNavigationLeavesTextFieldsAndFolderFilteringAvailable()
+    {
+        QSettings settings;
+        settings.setValue("vimNavigation", true);
+        settings.sync();
+
+        for (const QString &mode : {QStringLiteral("list"), QStringLiteral("grid"), QStringLiteral("columns")}) {
+            QTemporaryDir dir;
+            QVERIFY(dir.isValid());
+            const QString child = dir.filePath("hjkl-folder");
+            QVERIFY(QDir().mkpath(child));
+            for (int i = 0; i < 16; ++i)
+                write(dir.filePath(QStringLiteral("item-%1.txt").arg(i, 2, 10, QLatin1Char('0'))), "x");
+
+            FolioWindowFixture f(dir.path(), dir.path(), mode, QSize(1000, 640), 17);
+            QVERIFY2(f.ready, qPrintable(mode));
+            QVERIFY(f.window->property("vimNavigation").toBool());
+            FolderModel *model = f.backend->folder();
+            QMetaObject::invokeMethod(f.pane, "focusView");
+            QTRY_VERIFY(f.pane->property("keys").toBool());
+            QTRY_COMPARE(model->selectedPaths(), QStringList{child});
+
+            typeText(f.window, QStringLiteral("j"));
+            QTRY_VERIFY(f.pane->property("currentIndex").toInt() > 0);
+            QVERIFY(model->selectedPaths() != QStringList{child});
+            typeText(f.window, QStringLiteral("l"));
+            QCOMPARE(f.backend->path(), dir.path());
+            typeText(f.window, QStringLiteral("k"));
+            QTRY_COMPARE(model->selectedPaths(), QStringList{child});
+            QCOMPARE(model->narrow(), QString());
+            typeText(f.window, QStringLiteral("l"));
+            QTRY_COMPARE(f.backend->path(), child);
+            typeText(f.window, QStringLiteral("h"));
+            QTRY_COMPARE(f.backend->path(), dir.path());
+            QTRY_COMPARE(model->count(), 17);
+
+            QTest::keyClick(f.window, Qt::Key_F, Qt::ControlModifier | Qt::ShiftModifier);
+            typeText(f.window, QStringLiteral("hjkl"));
+            QTRY_COMPARE(model->narrow(), QStringLiteral("hjkl"));
+            QCOMPARE(model->count(), 1);
+            QCOMPARE(model->query(), QString());
+            QTest::keyClick(f.window, Qt::Key_Escape);
+            QTRY_COMPARE(model->narrow(), QString());
+            QTRY_COMPARE(model->count(), 17);
+
+            typeText(f.window, QStringLiteral("/hjkl"));
+            QTRY_COMPARE(model->query(), QStringLiteral("hjkl"));
+            QTest::keyClick(f.window, Qt::Key_Escape);
+            QTRY_COMPARE(model->count(), 17);
+
+            QTest::keyClick(f.window, Qt::Key_F2);
+            QTRY_VERIFY(f.pane->property("asking").toBool());
+            QQuickItem *renameField = f.window->activeFocusItem();
+            QVERIFY(renameField);
+            typeText(f.window, QStringLiteral("hjkl"));
+            QVERIFY(renameField->property("text").toString().startsWith(QStringLiteral("hjkl")));
+            QTest::keyClick(f.window, Qt::Key_Escape);
+            QTRY_VERIFY(!f.pane->property("asking").toBool());
+
+            QTest::keyClick(f.window, Qt::Key_L, Qt::ControlModifier);
+            typeText(f.window, child);
+            QTest::keyClick(f.window, Qt::Key_Return);
+            QTRY_COMPARE(f.backend->path(), child);
+        }
+    }
+
     void viewButtonsSortMenuAndKeyboardOrdering()
     {
         QTemporaryDir dir;

@@ -36,18 +36,21 @@ Rectangle {
     // names (Shift, Alt, Ctrl) stay as they are in every language.
     // The preview window gives its own, in the same form.
     readonly property bool mirrored: LayoutMirroring.enabled
+    property bool vimNavigation: false
     property var groups: [
         { title: qsTr("Moving around"), shortcuts: [
-            [qsTr("Move the selection"), [["←", "↑", "→", "↓"]]],
+            [qsTr("Move the selection"), vimNavigation ? [["←", "↑", "→", "↓"], ["J"], ["K"]] : [["←", "↑", "→", "↓"]]],
             [qsTr("Into a folder / back out"), mirrored ? [["←"], ["→"]] : [["→"], ["←"]]],
             [qsTr("A screenful up or down"), [["Page Up"], ["Page Down"]]],
             [qsTr("First or last item"), [["Home"], ["End"]]],
             [qsTr("Open"), [["⏎"]]],
-            [qsTr("Go to the parent folder"), [["Backspace"]]],
+            [qsTr("Go to the parent folder"), vimNavigation ? [["Backspace"], ["H"]] : [["Backspace"]]],
+            ...(vimNavigation ? [[qsTr("Enter the selected folder"), [["L"]]]] : []),
             [qsTr("Back / forward"), [["Alt", "←"], ["Alt", "→"]]],
             [qsTr("Go home"), [["Alt", "Home"]]],
             [qsTr("Type a path or a server's address"), [["Ctrl", "L"], ["Alt", "D"]]],
-            [qsTr("Show only what matches, as you type"), [["~" + qsTr("type a name")]]],
+            [qsTr("Show only what matches, as you type"), vimNavigation
+                 ? [["~" + qsTr("type a name")], ["Ctrl", "Shift", "F"]] : [["~" + qsTr("type a name")]]],
             [qsTr("Search this folder and below"), [["/"]]],
             [qsTr("Search by extension, alone or after a name"), [["/", "~ext:jpg,png"]]],
             [qsTr("Sidebar, panes and details"), [["Tab"], ["Shift", "Tab"]]]

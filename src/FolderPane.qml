@@ -118,6 +118,7 @@ FocusScope {
     // The details column is inside the pane, so the pane keeps the keyboard
     // while Tab has put it there.
     readonly property bool keys: paneKeys && activeFocus && !(details && details.hasKeyboard)
+    readonly property bool vimKeys: keys && view.activeFocus && !!host && host.vimNavigation
     // What file actions act on: everything selected, or the item under
     // the cursor when nothing is.
     function selectedPaths() {
@@ -249,6 +250,7 @@ FocusScope {
         }
     }
     Shortcut { sequence: "/"; enabled: pane.paneKeys && backend.path !== "recent:"; onActivated: pathBar.search() }
+    Shortcut { sequence: "Ctrl+Shift+F"; enabled: pane.vimKeys; onActivated: pathBar.startNarrowing() }
     // The right-click menu from the keyboard, beside the selected item.
     function showKeyFileMenu(openedWithShift) {
         const anchor = view.item && view.item.menuAnchor ? view.item.menuAnchor() : null
@@ -289,6 +291,25 @@ FocusScope {
     Keys.onPressed: (event) => {
         if (!pane.keys || (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)))
             return
+        if (pane.vimKeys && event.modifiers === Qt.NoModifier
+                && ["h", "j", "k", "l"].includes(event.text)) {
+            switch (event.text) {
+            case "h":
+                backend.goUp()
+                break
+            case "j":
+            case "k":
+                if (view.item)
+                    view.item.stepRow(event.text === "j" ? 1 : -1)
+                break
+            case "l":
+                if (pane.current.isDir)
+                    backend.open(pane.current.path)
+                break
+            }
+            event.accepted = true
+            return
+        }
         if (backend.folder.startsNarrowing(event.text)) {
             pathBar.narrowBy(event.text)
             event.accepted = true

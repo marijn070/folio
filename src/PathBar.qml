@@ -75,6 +75,11 @@ Rectangle {
         searchField.forceActiveFocus()
         searchField.cursorPosition = searchField.text.length
     }
+    function startNarrowing() {
+        searchDelay.stop()
+        backend.folder.query = ""
+        narrowBy("")
+    }
     function endSearch() {
         searchDelay.stop()
         searchField.text = ""

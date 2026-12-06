@@ -89,8 +89,11 @@ ApplicationWindow {
     onActiveChanged: if (active && activePane) activePane.paneBackend.keepWorkingDirectory()
     onActivePaneChanged: if (active && activePane) activePane.paneBackend.keepWorkingDirectory()
 
-    // Remembers the view between launches (~/.config/folio/folio.conf).
+    readonly property bool vimNavigation: !chooser && settings.vimNavigation
+    // Settings live in ~/.config/folio/folio.conf.
     Settings {
+        id: settings
+        property bool vimNavigation: false
         property alias viewMode: win.viewMode
         property alias zoom: win.zoom
     }
@@ -223,7 +226,10 @@ ApplicationWindow {
             active: win.helpVisible
             visible: active
             source: "HelpOverlay.qml"
-            onLoaded: item.forceActiveFocus()
+            onLoaded: {
+                item.vimNavigation = win.vimNavigation
+                item.forceActiveFocus()
+            }
         }
         Connections {
             target: help.item
